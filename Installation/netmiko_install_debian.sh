@@ -1,5 +1,3 @@
-#!/bin/bash
-
 set -euo pipefail
 
 dir="/var/log/SysAdmin-Logs"
@@ -9,8 +7,8 @@ files=("$update_file" "$install_file")
 
 timestamp=$(date +"%Y-%m-%d")
 
-updates=("apt-get update" "apt-get upgrade -y" "apt-get dist-upgrade -y" "apt-clean" "apt-get autoremove -y")
-dependencies=("python3" "python3-pip" "python3-venv" "build-essential" "libssl-dev" "libffi")
+updates=("apt-get update" "apt-get upgrade -y" "apt-get dist-upgrade -y" "apt-get clean" "apt-get autoremove -y")
+dependencies=("python3" "python3-pip" "python3-venv" "build-essential" "libssl-dev" "libffi-dev")
 
 function Validate_Root {
         if [[ "$EUID" -ne 0 ]]; then
@@ -28,16 +26,17 @@ function Validate_LogPath {
 }
 
 function Validate_LogFiles {
-        local lst="$1"
+        local -n lst="$1"
         for i in "${lst[@]}"; do
             if [ ! -e "$i" ]; then
                 echo "Creating file: '$i'"
                 touch "$i"
-        fi
+			fi
+		done
 }
 
 function System_Update {
-        local update="$1"
+		local -n update="$1"
         for i in "${update[@]}"; do
                 if ! bash -c "$i"; then
                         echo "$timestamp --Update '$i': Failed to install." >> "$update_file"
@@ -47,13 +46,13 @@ function System_Update {
         echo "$timestamp --Update '$i' Completed" >> "$update_file"
 }
 
-function Install_Pip {
+function Validate_Pip {
         if command -v pip >/dev/null 2>&1; then
                 echo "Pip is installed"
                 pip --version
         else
                 echo "Installing Pip"
-                if ! apt install pip -y; then
+                if ! apt-get install -y python3-pip; then
                         echo "$timestamp --Pip installation failed" >> $install_file
                         exit 1
                 fi
@@ -63,13 +62,13 @@ function Install_Pip {
 }
 
 function Install_Dependencies {
-        local dependent="$1"
+        local -n dependent="$1"
         for i in "${dependent[@]}"; do
-                if ! bash -c "$i"; then
+                if ! apt-get install -y "$i"; then
                         echo "$timestamp --'$i': Failed to install" >> $install_file
                         exit 1
                 else
-                        echo "'$i' Dependency all ready installed"
+                        echo "'$i' Dependency all ready installed" >> $install_file
                 fi
         done
         echo "$timestamp --'$i' Installation Complete" >> $install_file
@@ -79,25 +78,24 @@ function main() {
 
     Validate_Root
     Validate_LogPath "$dir"
-    Validate_Files "$files"
-    System_Update "$updates"
-    Install_Pip
-    Install_Dependencies "$dependencies"
+    Validate_LogFiles files
+    System_Update updates
+    Validate_Pip
+    Install_Dependencies dependencies
 
-    if command -v netmiko >/dev/null 2>&1; then
+    if python3 -c "import netmiko" >/dev/null 2>&1; then 
         echo "Netmiko is installed"
-        netmiko --version
+        python3 -c "import netmiko; print(netmiko.__version__)"
     else
         echo "Installing Netmiko"
-        if ! apt install netmiko -y; then
+        if ! pip install netmiko; then
             echo "$timestamp --Netmiko installation failed" >> $install_file
             exit 1
         fi
             echo "$timestamp --Netmiko has been installed" >> $install_file
-            netmiko --version
+            python3 -c "import netmiko; print(netmiko.__version__)"
         fi
 
 }
 
 main "$@"
-
