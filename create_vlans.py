@@ -1,7 +1,6 @@
 from getpass import getpass
 from netmiko import ConnectHandler
 
-
 def connect_device(host, username):
     return {
         "device_type": "cisco_ios",
@@ -9,7 +8,6 @@ def connect_device(host, username):
         "username": username,           
         "password": getpass("SSH Password: "),
     }
-
 
 def configure_vlans(device, commands):
     with ConnectHandler(**device) as net_connect:
