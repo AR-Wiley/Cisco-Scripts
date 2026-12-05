@@ -72,7 +72,7 @@ function main() {
         python3 -c "import netmiko; print(netmiko.__version__)"
     else
         echo "Installing Netmiko"
-        if ! pip install netmiko; then
+        if ! pip3 install netmiko; then
             echo "$timestamp --Netmiko installation failed" >> $install_file
             exit 1
         fi
