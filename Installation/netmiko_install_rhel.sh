@@ -13,52 +13,52 @@ updates=("dnf upgrade -y" "dnf autoremove -y" "dnf clean all")
 packages=("python3" "python3-pip" "python3-devel" "gcc" "make" "openssl-devel" "libffi-devel")
 
 function Validate_Root {
-        if [[ "$EUID" -ne 0 ]]; then
-            echo "You must be root to run this script..."
-            exit 1
-        fi
+    if [[ "$EUID" -ne 0 ]]; then
+        echo "You must be root to run this script..."
+        exit 1
+    fi
 }
 
 function Validate_LogPath {
-        local dir="$1"
-        if [ ! -d "$dir" ]; then
-            echo "Creating directory $dir"
-            mkdir -v "$dir"
-        fi
+    local dir="$1"
+    if [ ! -d "$dir" ]; then
+        echo "Creating directory $dir"
+        mkdir -v "$dir"
+    fi
 }
 
 function Validate_LogFiles {
-        local -n lst="$1"
-        for i in "${lst[@]}"; do
-            if [ ! -e "$i" ]; then
-                echo "Creating file: '$i'"
-                touch "$i"
-			fi
-		done
+    local -n lst="$1"
+    for i in "${lst[@]}"; do
+        if [ ! -e "$i" ]; then
+            echo "Creating file: '$i'"
+            touch "$i"
+        fi
+    done
 }
 
 function System_Update {
-		local -n update="$1"
-        for i in "${update[@]}"; do
-            if ! bash -c "$i"; then
-                echo "$timestamp --Update '$i': Failed to install." >> "$update_file"
-                exit 1
-            fi
-        done
-        echo "$timestamp --Update '$i' Completed" >> "$update_file"
+    local -n update="$1"
+    for i in "${update[@]}"; do
+        if ! bash -c "$i"; then
+            echo "$timestamp --Update '$i': Failed to install." >> "$update_file"
+            exit 1
+        fi
+    done
+    echo "$timestamp --Update '$i' Completed" >> "$update_file"
 }
 
 function Install_Packages {
-        local -n dependent="$1"
-        for i in "${dependent[@]}"; do
-            if ! dnf install -y "$i"; then
-                echo "$timestamp --'$i': Failed to install" >> $install_file
-                exit 1
-            else
-                echo "'$i' Dependency all ready installed" >> $install_file
-            fi
-        done
-        echo "$timestamp --'$i' Installation Complete" >> $install_file
+    local -n dependent="$1"
+    for i in "${dependent[@]}"; do
+        if ! dnf install -y "$i"; then
+            echo "$timestamp --'$i': Failed to install" >> $install_file
+            exit 1
+        else
+            echo "'$i' Dependency all ready installed" >> $install_file
+        fi
+    done
+    echo "$timestamp --'$i' Installation Complete" >> $install_file
 }
 
 function main() {
@@ -81,6 +81,7 @@ function main() {
             echo "$timestamp --Netmiko has been installed" >> $install_file
             python3 -c "import netmiko; print(netmiko.__version__)"
         fi
+
 }
 
 main "$@"
