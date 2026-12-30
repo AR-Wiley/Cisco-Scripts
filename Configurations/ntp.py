@@ -33,8 +33,7 @@ def ntp_server(device, address):
     
 def ntp_acl(device, address, acl):
     try: 
-        with ConnectHandler(**device) as net_connect:
-            
+        with ConnectHandler(**device) as net_connect:            
         for ip in ntp_address:
             command = f"access-list {acl} permit {ip}"
             net_connect.send_config_set(command)
